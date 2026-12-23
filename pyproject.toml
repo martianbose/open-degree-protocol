@@ -17,4 +17,5 @@ where = ["."]
 include = ["academic_engine*", "courses*", "integrations*", "evaluations*"]
 
 [tool.pytest.ini_options]
+pythonpath = ["."]
 testpaths = ["tests"]
