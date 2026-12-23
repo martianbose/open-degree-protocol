@@ -15,6 +15,47 @@ Traditional transcripts often separate classroom credentials from practical proo
 - **Test Suite (`tests/`)**: Unit tests covering DAG cycles, missing prerequisites, tier regressions, digest/signature tampering, trimmed grading, and delivery eligibility.
 - **Packaging & License (`pyproject.toml`, `LICENSE`)**: Editable Python packaging (`pip install -e .`) and MIT licensing.
 
+## Architecture Flowchart
+
+```mermaid
+flowchart TD
+    subgraph Channels["Learning Channels"]
+        APP["Open Degree App & Lectures"]
+        MOOC["Coursera / edX Verified"]
+        UNIV["University Seminars & Labs"]
+    end
+
+    subgraph Bridge["Delivery & Equivalence Bridge"]
+        MAP["DeliveryMapping & ExternalAssertion"]
+        GATE{"Capstone / Artifact Gate Required?"}
+    end
+
+    subgraph Engine["Academic Engine & Verification"]
+        LINT["Curriculum Linter (DAG, Prereqs, Hooks)"]
+        GRADE["Blind Grading (Outlier Trimming & Spread Flag)"]
+        SIGN["SHA-256 Digest & HMAC-SHA256 Signing"]
+        AUDIT["Credential Chain Auditor (K-12 -> B.Sc. -> M.Sc. -> Ph.D.)"]
+    end
+
+    subgraph Output["Verifiable Output"]
+        CHAIN["Tamper-Evident Credential Chain"]
+        EVAL["evaluations/runner.py & pytest CI"]
+    end
+
+    APP --> MAP
+    MOOC --> MAP
+    UNIV --> MAP
+
+    MAP --> GATE
+    GATE -- "Yes (MOOC / App)" --> GRADE
+    GATE -- "No (Direct Univ Credit)" --> SIGN
+
+    GRADE --> LINT
+    LINT --> SIGN
+    SIGN --> AUDIT
+    AUDIT --> CHAIN
+    CHAIN --> EVAL
+```
 ## Quick Start
 
 ```bash
