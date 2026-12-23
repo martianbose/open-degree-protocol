@@ -1,4 +1,7 @@
-"""Credential chain auditor with provenance digest, signature, and assertion checks."""
+"""Credential chain auditor with provenance digest, signature, and issuer trust checks."""
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
 
 from .models import (
     CourseModule,
@@ -9,17 +12,37 @@ from .models import (
 TIER_ORDER = {"K-12": 0, "BSC": 1, "MSC": 2, "PHD": 3}
 
 
+@dataclass(frozen=True)
+class IssuerKeyPolicy:
+    secret: bytes
+    not_before: datetime | None = None
+    expires_at: datetime | None = None
+    revoked: bool = False
+
+    def is_active_at(self, at: datetime) -> bool:
+        if self.revoked:
+            return False
+        if self.not_before is not None and at < self.not_before:
+            return False
+        if self.expires_at is not None and at > self.expires_at:
+            return False
+        return True
+
+
 def audit_credential_chain(
     chain: list[CredentialRecord],
     catalog: dict[str, CourseModule],
     signing_secrets: dict[str, bytes] | None = None,
+    key_registry: dict[str, IssuerKeyPolicy] | None = None,
     require_signatures: bool = False,
+    verification_time: datetime | None = None,
 ) -> list[str]:
     errors: list[str] = []
     seen_ids: set[str] = set()
     digests_by_id: dict[str, str] = {}
     completed_pool: set[str] = set()
     prev_rank = -1
+    now = verification_time or datetime.now(timezone.utc)
 
     for rec in chain:
         rank = TIER_ORDER.get(rec.tier, -1)
@@ -44,7 +67,15 @@ def audit_credential_chain(
 
         if require_signatures or rec.signature is not None:
             key_id = rec.issuer_key_id or ""
-            secret = (signing_secrets or {}).get(key_id)
+            policy = (key_registry or {}).get(key_id)
+            secret = policy.secret if policy is not None else (signing_secrets or {}).get(key_id)
+
+            if policy is not None:
+                if policy.revoked:
+                    errors.append(f"{rec.credential_id}: revoked signing key {key_id!r}")
+                elif not policy.is_active_at(now):
+                    errors.append(f"{rec.credential_id}: signing key {key_id!r} outside validity window")
+
             if not secret:
                 errors.append(f"{rec.credential_id}: missing signing secret for key {key_id!r}")
             elif not verify_credential_signature(rec, secret=secret):
