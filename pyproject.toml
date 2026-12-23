@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "open-degree-protocol"
+version = "0.2.0"
+description = "Academic engine for curriculum linting, DAG audits, objective grading, and multi-channel credentials."
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["academic_engine*", "courses*", "integrations*", "evaluations*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
