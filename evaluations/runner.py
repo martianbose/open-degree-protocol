@@ -11,12 +11,32 @@ def run_all_evaluations() -> dict:
     lint_issues = lint_curriculum(INDUSTRY_COURSES)
     catalog = {m.code: m for m in INDUSTRY_COURSES}
 
-    chain = [
-        CredentialRecord("cred-k12", "Learner", "K-12", ["IND-101"]),
-        CredentialRecord("cred-bsc", "Learner", "BSC", ["IND-204", "IND-310"], "cred-k12"),
-        CredentialRecord("cred-msc", "Learner", "MSC", ["IND-420"], "cred-bsc"),
-        CredentialRecord("cred-phd", "Learner", "PHD", ["IND-530"], "cred-msc"),
-    ]
+    k12 = CredentialRecord("cred-k12", "Learner", "K-12", ["IND-101"])
+    bsc = CredentialRecord(
+        "cred-bsc",
+        "Learner",
+        "BSC",
+        ["IND-204", "IND-310"],
+        parent_credential_id=k12.credential_id,
+        parent_digest=k12.payload_digest(),
+    )
+    msc = CredentialRecord(
+        "cred-msc",
+        "Learner",
+        "MSC",
+        ["IND-420"],
+        parent_credential_id=bsc.credential_id,
+        parent_digest=bsc.payload_digest(),
+    )
+    phd = CredentialRecord(
+        "cred-phd",
+        "Learner",
+        "PHD",
+        ["IND-530"],
+        parent_credential_id=msc.credential_id,
+        parent_digest=msc.payload_digest(),
+    )
+    chain = [k12, bsc, msc, phd]
     audit_errors = audit_credential_chain(chain, catalog)
     grading_summary = aggregate_blind_scores([88.0, 91.0, 42.0, 90.0])
 

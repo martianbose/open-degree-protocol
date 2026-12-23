@@ -81,13 +81,15 @@ def audit_credential_chain(
             elif not verify_credential_signature(rec, secret=secret):
                 errors.append(f"{rec.credential_id}: invalid credential signature")
 
+        record_pool = set(completed_pool)
+        record_pool.update(rec.completed_codes)
         for code in rec.completed_codes:
             mod = catalog.get(code)
             if not mod:
                 errors.append(f"{rec.credential_id}: unknown course {code}")
                 continue
             for prereq in mod.prerequisites:
-                if prereq not in completed_pool:
+                if prereq not in record_pool:
                     errors.append(f"{rec.credential_id}: {code} missing prereq {prereq}")
 
         completed_pool.update(rec.completed_codes)
